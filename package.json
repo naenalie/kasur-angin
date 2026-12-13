@@ -1,0 +1,16 @@
+{
+  "name": "kasur-angin",
+  "version": "1.0.0",
+  "description": "Closed-loop controllers for an anti-pressure-injury air-cell mattress, compared in a body-mattress contact simulation (rule-based, MPC, evolution-strategies policy).",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "bench": "node scripts/bench.mjs",
+    "bench:quick": "node scripts/bench.mjs --quick",
+    "train": "node scripts/train-rl.mjs",
+    "serve": "python3 -m http.server 8080"
+  },
+  "engines": { "node": ">=20" },
+  "author": "naenalie",
+  "license": "MIT"
+}

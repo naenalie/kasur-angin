@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kasur Angin: pengendali sel udara anti-dekubitus</title>
+<meta name="description" content="Simulasi kasur angin 60 sel yang menjaga tekanan di sakrum dan tumit. Membandingkan kasur statis, kasur bergantian, aturan sederhana, MPC dan kebijakan yang dilatih.">
+<link rel="stylesheet" href="web/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="title">
+    <h1>Kasur Angin</h1>
+    <p>Lembar simulasi: 60 sel udara di bawah pasien yang tidak bisa bergerak sendiri. Pengendali membaca alas sensor tekanan tiap menit lalu mengatur tiap sel agar kulit di atas tulang tidak tertekan terlalu lama.</p>
+  </div>
+  <dl class="meta">
+    <div><dt>Ambang</dt><dd>32 mmHg</dd></div>
+    <div><dt>Sel</dt><dd>20 × 3</dd></div>
+    <div><dt>Kontrol</dt><dd>tiap 60 detik</dd></div>
+  </dl>
+</header>
+
+<main class="sheet">
+  <section class="panel form" aria-label="Data pasien">
+    <h2>Pasien</h2>
+    <label>Tinggi <output id="o-tinggi">165 cm</output>
+      <input id="tinggi" type="range" min="150" max="190" step="1" value="165"></label>
+    <label>Berat <output id="o-berat">60 kg</output>
+      <input id="berat" type="range" min="40" max="120" step="1" value="60"></label>
+    <p class="bmi" id="bmi">IMT 22,0</p>
+    <fieldset>
+      <legend>Posisi</legend>
+      <label class="opt"><input type="radio" name="posisi" value="telentang" checked> Telentang</label>
+      <label class="opt"><input type="radio" name="posisi" value="miringKiri"> Miring kiri 30°</label>
+      <label class="opt"><input type="radio" name="posisi" value="miringKanan"> Miring kanan 30°</label>
+    </fieldset>
+    <label>Kepala ranjang <output id="o-kepala">0°</output>
+      <input id="kepala" type="range" min="0" max="45" step="15" value="0"></label>
+
+    <h2>Pengendali</h2>
+    <select id="ctrl" aria-label="Pengendali">
+      <option value="statis">Statis 15 mmHg</option>
+      <option value="bergantian">Bergantian (kasur dekubitus biasa)</option>
+      <option value="aturan">Aturan sederhana</option>
+      <option value="mpc" selected>MPC, prediksi 8 menit</option>
+      <option value="rl">Kebijakan terlatih (ES)</option>
+    </select>
+    <p class="hint" id="ctrl-hint"></p>
+    <label>Lama <output id="o-lama">120 menit</output>
+      <input id="lama" type="range" min="30" max="180" step="30" value="120"></label>
+    <button id="run" class="primary">Jalankan</button>
+    <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+  </section>
+
+  <section class="panel bed" aria-label="Peta tekanan">
+    <div class="bed-head">
+      <h2>Peta tekanan</h2>
+      <span class="clock" id="clock">menit 0</span>
+    </div>
+    <canvas id="bed" width="270" height="600" aria-label="Kasur dilihat dari atas, kepala di atas"></canvas>
+    <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Geser waktu">
+    <div class="scale"><span>0</span><i></i><span>32</span><i class="hot"></i><span>64+ mmHg</span></div>
+    <label class="opt small"><input type="checkbox" id="show-cells" checked> Tampilkan tekanan sel</label>
+  </section>
+
+  <section class="panel result" aria-label="Hasil">
+    <div class="verdict" id="verdict">
+      <p class="big" id="safe">Belum dijalankan</p>
+      <p id="safe-note">Tekan Jalankan untuk mensimulasikan satu periode baring.</p>
+    </div>
+    <h3>Tekanan puncak per area</h3>
+    <canvas id="chart-p" width="640" height="220" aria-label="Grafik tekanan puncak"></canvas>
+    <div class="legend" id="legend-p"></div>
+    <h3>Beban jaringan terburuk</h3>
+    <canvas id="chart-l" width="640" height="150" aria-label="Grafik beban jaringan"></canvas>
+    <table class="dose" id="dose"><thead><tr><th>Area</th><th>Dosis di atas ambang</th><th>Waktu di atas ambang</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section class="panel wide" aria-label="Bandingkan pengendali">
+    <div class="row-head">
+      <h2>Bandingkan untuk pasien ini</h2>
+      <button id="compare">Bandingkan semua</button>
+    </div>
+    <table id="cmp"><thead><tr><th>Pengendali</th><th>Skor</th><th>Sakrum</th><th>Tumit</th><th>Trokanter</th><th>Kasur tembus</th><th>Kerja pompa</th><th>Perlu dimiringkan</th></tr></thead><tbody><tr><td colspan="8" class="muted">Belum ada perbandingan</td></tr></tbody></table>
+    <p class="hint">Skor = jumlah dosis tekanan di atas 32 mmHg (mmHg·jam) di titik terburuk tiap area, ditambah penalti kecil untuk kasur tembus dan kerja pompa. Makin kecil makin baik.</p>
+  </section>
+
+  <section class="panel wide" aria-label="Jadwal reposisi">
+    <div class="row-head">
+      <h2>Jadwal reposisi satu sif</h2>
+      <div class="actions">
+        <button id="sched">Buat jadwal 8 jam</button>
+        <button id="csv" disabled>Unduh CSV</button>
+      </div>
+    </div>
+    <table id="schedule"><thead><tr><th>Mulai</th><th>Posisi</th><th>Tahan</th><th>Dibatasi oleh</th></tr></thead><tbody><tr><td colspan="4" class="muted">Jadwal dibuat dari simulasi tiap posisi dengan pengendali yang dipilih</td></tr></tbody></table>
+  </section>
+
+  <section class="panel wide notes">
+    <h2>Cara membaca</h2>
+    <p>Setiap titik kulit menyimpan "beban" yang naik selama tekanannya di atas 32 mmHg, tekanan saat kapiler mulai tertutup (Landis, 1930), dan turun lagi saat tekanannya lega. Jadwal reposisi memakai menit saat beban itu mencapai batas model. Ini model riset, bukan alat klinis: angka waktu aman tidak boleh menggantikan penilaian perawat dan protokol reposisi rumah sakit.</p>
+    <p>Kode, metode dan hasil uji lengkap ada di <a href="https://github.com/naenalie/kasur-angin">repositori</a>.</p>
+  </section>
+</main>
+
+<a class="watermark" href="https://github.com/naenalie" aria-label="naenalie di GitHub"><svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><g stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"><circle class="k-ear" cx="13" cy="22" r="11" fill="#a9adb8"/><circle class="k-ear" cx="51" cy="22" r="11" fill="#a9adb8"/><circle cx="14" cy="23" r="5.5" fill="#f4b3bf" stroke="none"/><circle cx="50" cy="23" r="5.5" fill="#f4b3bf" stroke="none"/><ellipse class="k-head" cx="32" cy="36" rx="20" ry="18" fill="#c4c7d0"/></g><ellipse cx="32" cy="38" rx="6" ry="7.5" fill="#2b2b33"/><ellipse cx="30" cy="35" rx="1.6" ry="2.2" fill="#fff" opacity=".7"/><circle cx="22.5" cy="33" r="2.4" fill="#2b2b33"/><circle cx="41.5" cy="33" r="2.4" fill="#2b2b33"/><ellipse cx="19" cy="41" rx="3.4" ry="2.2" fill="#f28a9e" opacity=".75"/><ellipse cx="45" cy="41" rx="3.4" ry="2.2" fill="#f28a9e" opacity=".75"/><path d="M29 47.5q3 2.4 6 0" fill="none" stroke="#2b2b33" stroke-width="2" stroke-linecap="round"/></svg><span>naenalie</span></a>
+<script type="module" src="web/app.js"></script>
+</body>
+</html>
